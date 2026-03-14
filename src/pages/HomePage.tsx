@@ -3,25 +3,25 @@ import "./pages.css";
 
 const tools = [
   {
-    href: "/pdf-mixer",
-    title: "PDF Mixer",
-    description: "Combina y reordena multiples PDFs en un solo archivo final.",
-  },
-  {
     href: "/cbz-mixer",
     title: "CBZ Mixer",
     description:
       "Fusiona varios CBZ y organiza capitulos en una unica coleccion.",
   },
   {
-    href: "/pdf-compres",
-    title: "PDF Compres",
-    description: "Reduce el tamano de PDFs para compartirlos mas rapido.",
+    href: "/pdf-mixer",
+    title: "PDF Mixer",
+    description: "Combina y reordena multiples PDFs en un solo archivo final.",
   },
   {
     href: "/cbz-compress",
     title: "CBZ Compress",
     description: "Comprime CBZ para ahorrar espacio sin perder estructura.",
+  },
+  {
+    href: "/pdf-compres",
+    title: "PDF Compres",
+    description: "Reduce el tamano de PDFs para compartirlos mas rapido.",
   },
 ];
 
