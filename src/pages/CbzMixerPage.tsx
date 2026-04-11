@@ -15,7 +15,6 @@ import {
   Typography,
 } from "antd";
 import "./pages.css";
-import { getRandomImage } from "../helper/images";
 
 type MixerFile = {
   name: string;
@@ -201,14 +200,6 @@ export default function CbzMixerPage() {
           });
           counter += 1;
         });
-      });
-
-      const random = await getRandomImage();
-      allFiles.push({
-        name: random.name,
-        content: random.blob,
-        previewUrl: "",
-        isChecked: true,
       });
 
       const zipWriter = new zip.ZipWriter(

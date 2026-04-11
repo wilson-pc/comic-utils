@@ -31,7 +31,7 @@ function saveBlob(blob: string, filename: string) {
   a.click();
   document.body.removeChild(a);
 }
-export function extractJpegImages(buffer: ArrayBuffer) {
+function extractJpegImages(buffer: ArrayBuffer): Uint8Array<ArrayBufferLike>[] {
   const data = new Uint8Array(buffer);
   const images: Uint8Array[] = [];
 
@@ -40,7 +40,7 @@ export function extractJpegImages(buffer: ArrayBuffer) {
   while (i < data.length - 1) {
     // detectar inicio JPEG
     if (data[i] === 0xff && data[i + 1] === 0xd8) {
-      let start = i;
+      const start = i;
       i += 2;
 
       while (i < data.length - 1) {
