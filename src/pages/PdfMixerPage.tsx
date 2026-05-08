@@ -13,10 +13,28 @@ import {
   Spin,
   Typography,
 } from "antd";
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  verticalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import joinpdf from "../helper/loadPdf";
 import "./pages.css";
 
 type MixerFile = {
+  id: string;
   name: string;
   content: Blob;
   previewUrl: string;
@@ -24,9 +42,14 @@ type MixerFile = {
 };
 
 type Archive = {
+  id: string;
   name: string;
   files: MixerFile[];
 };
+
+function createUniqueId(prefix: string) {
+  return `${prefix}-${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
+}
 
 function saveBlob(blobUrl: string, filename: string) {
   const a = document.createElement("a");
@@ -74,8 +97,10 @@ function getPreviewUrl(data: Uint8Array) {
 async function processPdfFile(file: File): Promise<Archive> {
   const arrayBuffer = await file.arrayBuffer();
   const images = extractJpegImages(arrayBuffer);
+  const archiveId = createUniqueId("archive");
 
   const files = images.map((image, index) => ({
+    id: createUniqueId("file"),
     name: `${String(index + 1).padStart(4, "0")}.jpg`,
     content: new Blob([Uint8Array.from(image)], { type: "image/jpeg" }),
     previewUrl: getPreviewUrl(image),
@@ -83,9 +108,125 @@ async function processPdfFile(file: File): Promise<Archive> {
   }));
 
   return {
+    id: archiveId,
     name: file.name,
     files,
   };
+}
+
+function SortableFileCard({
+  file,
+  archiveId,
+  fileIndex,
+  toggleFileChecked,
+}: {
+  file: MixerFile;
+  archiveId: string;
+  fileIndex: number;
+  toggleFileChecked: (archiveId: string, fileIndex: number) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: file.id,
+    data: { type: "file", archiveId },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      className="sortable-file-card"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        borderRadius: 8,
+        border: "1px solid #e8e8e8",
+        padding: 8,
+        background: "#fff",
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.6 : 1,
+        cursor: "grab",
+      }}
+    >
+      <Avatar
+        shape="square"
+        size={64}
+        src={<Image width={200} src={file.previewUrl} alt="" />}
+      />
+      <Checkbox
+        checked={file.isChecked}
+        style={{ marginTop: 8 }}
+        onChange={() => toggleFileChecked(archiveId, fileIndex)}
+      />
+    </div>
+  );
+}
+
+function SortableArchiveCard({
+  archive,
+  toggleFileChecked,
+}: {
+  archive: Archive;
+  archiveIndex: number;
+  toggleFileChecked: (archiveId: string, fileIndex: number) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: archive.id,
+    data: { type: "archive" },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      className="sortable-archive-card"
+      style={{
+        marginBottom: 10,
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.7 : 1,
+        cursor: "grab",
+      }}
+    >
+      <Collapse>
+        <Collapse.Panel header={archive.name} key={archive.id}>
+          <SortableContext
+            items={archive.files.map((file) => file.id)}
+            strategy={rectSortingStrategy}
+          >
+            <Space wrap size={16}>
+              {archive.files.map((file, fileIndex) => (
+                <SortableFileCard
+                  key={file.id}
+                  file={file}
+                  archiveId={archive.id}
+                  fileIndex={fileIndex}
+                  toggleFileChecked={toggleFileChecked}
+                />
+              ))}
+            </Space>
+          </SortableContext>
+        </Collapse.Panel>
+      </Collapse>
+    </div>
+  );
 }
 
 export default function PdfMixerPage() {
@@ -93,6 +234,20 @@ export default function PdfMixerPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [filename, setFilename] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: 180,
+        tolerance: 5,
+      },
+    }),
+  );
 
   async function readFile(event: ChangeEvent<HTMLInputElement>) {
     const files = event.target.files;
@@ -127,10 +282,10 @@ export default function PdfMixerPage() {
     }
   }
 
-  function toggleFileChecked(archiveIndex: number, fileIndex: number) {
+  function toggleFileChecked(archiveId: string, fileIndex: number) {
     setArchives((current) =>
-      current.map((archive, index) => {
-        if (index !== archiveIndex) {
+      current.map((archive) => {
+        if (archive.id !== archiveId) {
           return archive;
         }
 
@@ -149,6 +304,57 @@ export default function PdfMixerPage() {
         };
       }),
     );
+  }
+
+  function handleDragEnd(event: DragEndEvent) {
+    const { active, over } = event;
+    if (!over || active.id === over.id) {
+      return;
+    }
+
+    const activeType = active.data.current?.type;
+    const overType = over.data.current?.type;
+
+    if (activeType === "archive" && overType === "archive") {
+      setArchives((current) => {
+        const oldIndex = current.findIndex((item) => item.id === active.id);
+        const newIndex = current.findIndex((item) => item.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) {
+          return current;
+        }
+        return arrayMove(current, oldIndex, newIndex);
+      });
+    }
+
+    if (
+      activeType === "file" &&
+      overType === "file" &&
+      active.data.current?.archiveId === over.data.current?.archiveId
+    ) {
+      const archiveId = active?.data?.current?.archiveId;
+      setArchives((current) =>
+        current.map((archive) => {
+          if (archive.id !== archiveId) {
+            return archive;
+          }
+
+          const oldIndex = archive.files.findIndex(
+            (file) => file.id === active.id,
+          );
+          const newIndex = archive.files.findIndex(
+            (file) => file.id === over.id,
+          );
+          if (oldIndex === -1 || newIndex === -1) {
+            return archive;
+          }
+
+          return {
+            ...archive,
+            files: arrayMove(archive.files, oldIndex, newIndex),
+          };
+        }),
+      );
+    }
   }
 
   async function handleSave() {
@@ -224,44 +430,25 @@ export default function PdfMixerPage() {
             Aun no hay archivos cargados.
           </Typography.Text>
         ) : (
-          archives.map((archive, archiveIndex) => (
-            <Collapse
-              key={`${archive.name}-${archiveIndex}`}
-              style={{ marginBottom: 10 }}
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={archives.map((archive) => archive.id)}
+              strategy={verticalListSortingStrategy}
             >
-              <Collapse.Panel header={archive.name} key={archiveIndex}>
-                <Space wrap size={16}>
-                  {archive.files.map((file, fileIndex) => (
-                    <div
-                      key={`${file.name}-${fileIndex}`}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        borderRadius: 8,
-                        border: "1px solid #e8e8e8",
-                        padding: 8,
-                        background: "#fff",
-                      }}
-                    >
-                      <Avatar
-                        shape="square"
-                        size={64}
-                        src={<Image width={200} src={file.previewUrl} alt="" />}
-                      />
-                      <Checkbox
-                        checked={file.isChecked}
-                        style={{ marginTop: 8 }}
-                        onChange={() =>
-                          toggleFileChecked(archiveIndex, fileIndex)
-                        }
-                      />
-                    </div>
-                  ))}
-                </Space>
-              </Collapse.Panel>
-            </Collapse>
-          ))
+              {archives.map((archive, archiveIndex) => (
+                <SortableArchiveCard
+                  key={archive.id}
+                  archive={archive}
+                  archiveIndex={archiveIndex}
+                  toggleFileChecked={toggleFileChecked}
+                />
+              ))}
+            </SortableContext>
+          </DndContext>
         )}
       </section>
 
