@@ -5,13 +5,22 @@ const tools = [
   {
     href: "/cbz-mixer",
     title: "CBZ Mixer",
-    description:
-      "Fusiona varios CBZ y organiza capitulos en una unica coleccion.",
+    description: "Fusiona varios CBZ y organiza capitulos en una unica coleccion.",
   },
   {
     href: "/pdf-mixer",
     title: "PDF Mixer",
     description: "Combina y reordena multiples PDFs en un solo archivo final.",
+  },
+  {
+    href: "/pdf-to-cbz",
+    title: "PDF a CBZ",
+    description: "Convierte tus archivos PDF a formato CBZ rápidamente.",
+  },
+  {
+    href: "/cbz-to-pdf",
+    title: "CBZ a PDF",
+    description: "Convierte tus archivos CBZ a documentos PDF fácilmente.",
   },
   {
     href: "/cbz-compress",
@@ -22,6 +31,16 @@ const tools = [
     href: "/pdf-compres",
     title: "PDF Compres",
     description: "Reduce el tamano de PDFs para compartirlos mas rapido.",
+  },
+  {
+    href: "/images-to-cbz",
+    title: "Imágenes a CBZ",
+    description: "Crea un CBZ desde imágenes, convirtiéndolas a WebP.",
+  },
+  {
+    href: "/images-to-pdf",
+    title: "Imágenes a PDF",
+    description: "Convierte una colección de imágenes en un documento PDF.",
   },
 ];
 

@@ -5,6 +5,9 @@ import CbzMixerPage from "./pages/CbzMixerPage";
 import ImagesToCbzPage from "./pages/ImagesToCbzPage";
 import PdfCompresPage from "./pages/PdfCompresPage";
 import CbzCompressPage from "./pages/CbzCompressPage";
+import PdfToCbzPage from "./pages/PdfToCbzPage";
+import CbzToPdfPage from "./pages/CbzToPdfPage";
+import ImagesToPdfPage from "./pages/ImagesToPdfPage";
 
 export const router = createBrowserRouter([
   {
@@ -30,5 +33,17 @@ export const router = createBrowserRouter([
   {
     path: "/cbz-compress",
     element: <CbzCompressPage />,
+  },
+  {
+    path: "/pdf-to-cbz",
+    element: <PdfToCbzPage />,
+  },
+  {
+    path: "/cbz-to-pdf",
+    element: <CbzToPdfPage />,
+  },
+  {
+    path: "/images-to-pdf",
+    element: <ImagesToPdfPage />,
   },
 ]);

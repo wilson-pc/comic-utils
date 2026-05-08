@@ -10,6 +10,7 @@ import {
   Space,
   Typography,
 } from "antd";
+import { formatBytes } from "../helper/format";
 import joinpdf from "../helper/loadPdf";
 import "./pages.css";
 
@@ -67,22 +68,6 @@ function toArrayBuffer(data: Uint8Array) {
   ) as ArrayBuffer;
 }
 
-function formatFileSize(sizeInBytes: number) {
-  if (sizeInBytes < 1024) {
-    return `${sizeInBytes} B`;
-  }
-
-  const units = ["KB", "MB", "GB", "TB"];
-  let size = sizeInBytes / 1024;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
-}
 
 export default function PdfCompresPage() {
   const inputId = useId();
@@ -266,7 +251,7 @@ export default function PdfCompresPage() {
                   >
                     <List.Item.Meta
                       title={file.name}
-                      description={formatFileSize(file.size)}
+                      description={formatBytes(file.size)}
                     />
                   </List.Item>
                 )}

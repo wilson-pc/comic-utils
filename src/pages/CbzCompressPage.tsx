@@ -12,6 +12,7 @@ import {
   Space,
   Typography,
 } from "antd";
+import { formatBytes } from "../helper/format";
 import "./pages.css";
 
 type SelectedFile = {
@@ -37,22 +38,6 @@ function saveBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function formatFileSize(sizeInBytes: number) {
-  if (sizeInBytes < 1024) {
-    return `${sizeInBytes} B`;
-  }
-
-  const units = ["KB", "MB", "GB", "TB"];
-  let size = sizeInBytes / 1024;
-  let unitIndex = 0;
-
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex += 1;
-  }
-
-  return `${size.toFixed(1)} ${units[unitIndex]}`;
-}
 
 export default function CbzCompressPage() {
   const inputId = useId();
@@ -268,7 +253,7 @@ export default function CbzCompressPage() {
                   >
                     <List.Item.Meta
                       title={file.name}
-                      description={formatFileSize(file.size)}
+                      description={formatBytes(file.size)}
                     />
                   </List.Item>
                 )}

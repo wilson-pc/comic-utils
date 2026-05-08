@@ -13,7 +13,9 @@ import {
   Spin,
   Switch,
   Typography,
+  Tag,
 } from "antd";
+import { formatBytes } from "../helper/format";
 import {
   DndContext,
   PointerSensor,
@@ -31,7 +33,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import joinpdf from "../helper/loadPdf";
+import { joinPdfSquash } from "../helper/loadPdf";
 import "./pages.css";
 
 type MixerFile = {
@@ -40,12 +42,14 @@ type MixerFile = {
   content: Blob;
   previewUrl: string;
   isChecked: boolean;
+  size: number;
 };
 
 type Archive = {
   id: string;
   name: string;
   files: MixerFile[];
+  size: number;
 };
 
 function createUniqueId(prefix: string) {
@@ -106,12 +110,14 @@ async function processPdfFile(file: File): Promise<Archive> {
     content: new Blob([Uint8Array.from(image)], { type: "image/jpeg" }),
     previewUrl: getPreviewUrl(image),
     isChecked: true,
+    size: image.byteLength,
   }));
 
   return {
     id: archiveId,
     name: file.name,
     files,
+    size: file.size,
   };
 }
 
@@ -148,6 +154,9 @@ function FileCard({
         style={{ marginTop: 8 }}
         onChange={() => toggleFileChecked(archiveId, fileIndex)}
       />
+      <Typography.Text type="secondary" style={{ fontSize: 11, marginTop: 4 }}>
+        {formatBytes(file.size)}
+      </Typography.Text>
     </div>
   );
 }
@@ -238,6 +247,9 @@ function SortableFileCard({
         style={{ marginTop: 10 }}
         onChange={() => toggleFileChecked(archiveId, fileIndex)}
       />
+      <Typography.Text type="secondary" style={{ fontSize: 11, marginTop: 4 }}>
+        {formatBytes(file.size)}
+      </Typography.Text>
     </div>
   );
 }
@@ -252,7 +264,15 @@ function ArchiveCard({
   return (
     <div className="sortable-archive-card" style={{ marginBottom: 10 }}>
       <Collapse>
-        <Collapse.Panel header={archive.name} key={archive.id}>
+        <Collapse.Panel
+          header={
+            <Space>
+              <Typography.Text strong>{archive.name}</Typography.Text>
+              <Tag color="blue">{formatBytes(archive.size)}</Tag>
+            </Space>
+          }
+          key={archive.id}
+        >
           <Space
             wrap
             size={16}
@@ -322,7 +342,10 @@ function SortableArchiveCard({
                 width: "100%",
               }}
             >
-              <Typography.Text strong>{archive.name}</Typography.Text>
+              <Space>
+                <Typography.Text strong>{archive.name}</Typography.Text>
+                <Tag color="blue">{formatBytes(archive.size)}</Tag>
+              </Space>
               {orderEnabled ? (
                 <span
                   {...attributes}
@@ -561,7 +584,7 @@ export default function PdfMixerPage() {
         .map((file) => file.previewUrl)
         .filter(Boolean);
 
-      const pdf = await joinpdf(pages);
+      const pdf = await joinPdfSquash(pages);
       saveBlob(pdf.blobUrl, `${filename.trim()}.pdf`);
       URL.revokeObjectURL(pdf.blobUrl);
     } catch (error) {
