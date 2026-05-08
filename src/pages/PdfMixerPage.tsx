@@ -11,13 +11,14 @@ import {
   Modal,
   Space,
   Spin,
+  Switch,
   Typography,
 } from "antd";
 import {
   DndContext,
   PointerSensor,
   TouchSensor,
-  closestCenter,
+  closestCorners,
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
@@ -114,7 +115,7 @@ async function processPdfFile(file: File): Promise<Archive> {
   };
 }
 
-function SortableFileCard({
+function FileCard({
   file,
   archiveId,
   fileIndex,
@@ -125,24 +126,8 @@ function SortableFileCard({
   fileIndex: number;
   toggleFileChecked: (archiveId: string, fileIndex: number) => void;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({
-    id: file.id,
-    data: { type: "file", archiveId },
-  });
-
   return (
     <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      className="sortable-file-card"
       style={{
         display: "flex",
         flexDirection: "column",
@@ -151,10 +136,6 @@ function SortableFileCard({
         border: "1px solid #e8e8e8",
         padding: 8,
         background: "#fff",
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.6 : 1,
-        cursor: "grab",
       }}
     >
       <Avatar
@@ -171,12 +152,139 @@ function SortableFileCard({
   );
 }
 
-function SortableArchiveCard({
+function SortableFileCard({
+  file,
+  archiveId,
+  fileIndex,
+  orderEnabled,
+  toggleFileChecked,
+}: {
+  file: MixerFile;
+  archiveId: string;
+  fileIndex: number;
+  orderEnabled: boolean;
+  toggleFileChecked: (archiveId: string, fileIndex: number) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: file.id,
+    data: { type: "file", archiveId },
+    disabled: !orderEnabled,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className="sortable-file-card"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "stretch",
+        borderRadius: 8,
+        border: "1px solid #e8e8e8",
+        padding: 12,
+        background: "#fff",
+        width: 120,
+        boxSizing: "border-box",
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.7 : 1,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 10,
+          marginBottom: 10,
+        }}
+      >
+        <Typography.Text style={{ fontWeight: 600 }}>
+          {String(fileIndex + 1).padStart(2, "0")} · {file.name}
+        </Typography.Text>
+        {orderEnabled ? (
+          <span
+            {...attributes}
+            {...listeners}
+            className="drag-handle"
+            style={{
+              cursor: "grab",
+              padding: 8,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: 6,
+              background: "rgba(0,0,0,0.04)",
+            }}
+          >
+            ⋮⋮
+          </span>
+        ) : null}
+      </div>
+      <Avatar
+        shape="square"
+        size={64}
+        src={<Image width={200} src={file.previewUrl} alt="" />}
+      />
+      <Checkbox
+        checked={file.isChecked}
+        style={{ marginTop: 10 }}
+        onChange={() => toggleFileChecked(archiveId, fileIndex)}
+      />
+    </div>
+  );
+}
+
+function ArchiveCard({
   archive,
   toggleFileChecked,
 }: {
   archive: Archive;
-  archiveIndex: number;
+  toggleFileChecked: (archiveId: string, fileIndex: number) => void;
+}) {
+  return (
+    <div className="sortable-archive-card" style={{ marginBottom: 10 }}>
+      <Collapse>
+        <Collapse.Panel header={archive.name} key={archive.id}>
+          <Space
+            wrap
+            size={16}
+            style={{
+              width: "100%",
+              justifyContent: "flex-start",
+              alignItems: "flex-start",
+            }}
+          >
+            {archive.files.map((file, fileIndex) => (
+              <FileCard
+                key={file.id}
+                file={file}
+                archiveId={archive.id}
+                fileIndex={fileIndex}
+                toggleFileChecked={toggleFileChecked}
+              />
+            ))}
+          </Space>
+        </Collapse.Panel>
+      </Collapse>
+    </div>
+  );
+}
+
+function SortableArchiveCard({
+  archive,
+  orderEnabled,
+  toggleFileChecked,
+}: {
+  archive: Archive;
+  orderEnabled: boolean;
   toggleFileChecked: (archiveId: string, fileIndex: number) => void;
 }) {
   const {
@@ -189,39 +297,76 @@ function SortableArchiveCard({
   } = useSortable({
     id: archive.id,
     data: { type: "archive" },
+    disabled: !orderEnabled,
   });
 
   return (
     <div
       ref={setNodeRef}
-      {...attributes}
-      {...listeners}
       className="sortable-archive-card"
       style={{
         marginBottom: 10,
         transform: CSS.Transform.toString(transform),
         transition,
         opacity: isDragging ? 0.7 : 1,
-        cursor: "grab",
       }}
     >
       <Collapse>
-        <Collapse.Panel header={archive.name} key={archive.id}>
+        <Collapse.Panel
+          header={
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                width: "100%",
+              }}
+            >
+              <Typography.Text strong>{archive.name}</Typography.Text>
+              {orderEnabled ? (
+                <span
+                  {...attributes}
+                  {...listeners}
+                  className="drag-handle"
+                  style={{
+                    cursor: "grab",
+                    padding: 8,
+                    borderRadius: 6,
+                    background: "rgba(0,0,0,0.04)",
+                  }}
+                >
+                  ⋮⋮
+                </span>
+              ) : null}
+            </div>
+          }
+          key={archive.id}
+        >
           <SortableContext
             items={archive.files.map((file) => file.id)}
             strategy={rectSortingStrategy}
           >
-            <Space wrap size={16}>
+            <div
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 16,
+                width: "100%",
+                justifyContent: "flex-start",
+                alignItems: "flex-start",
+              }}
+            >
               {archive.files.map((file, fileIndex) => (
                 <SortableFileCard
                   key={file.id}
                   file={file}
                   archiveId={archive.id}
                   fileIndex={fileIndex}
+                  orderEnabled={orderEnabled}
                   toggleFileChecked={toggleFileChecked}
                 />
               ))}
-            </Space>
+            </div>
           </SortableContext>
         </Collapse.Panel>
       </Collapse>
@@ -234,6 +379,7 @@ export default function PdfMixerPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [filename, setFilename] = useState("");
   const [loading, setLoading] = useState(false);
+  const [orderEnabled, setOrderEnabled] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -243,7 +389,7 @@ export default function PdfMixerPage() {
     }),
     useSensor(TouchSensor, {
       activationConstraint: {
-        delay: 180,
+        delay: 150,
         tolerance: 5,
       },
     }),
@@ -308,43 +454,65 @@ export default function PdfMixerPage() {
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
+
     if (!over || active.id === over.id) {
       return;
     }
 
-    const activeType = active.data.current?.type;
-    const overType = over.data.current?.type;
+    const activeData = active.data.current;
+    const overData = over.data.current;
 
-    if (activeType === "archive" && overType === "archive") {
+    const activeType = activeData?.type as string | undefined;
+    const overType = overData?.type as string | undefined;
+
+    // Caso 1: Reordenar Archivos (Lista principal)
+    if (activeType === "archive") {
+      if (overType !== "archive") return;
+
       setArchives((current) => {
-        const oldIndex = current.findIndex((item) => item.id === active.id);
-        const newIndex = current.findIndex((item) => item.id === over.id);
-        if (oldIndex === -1 || newIndex === -1) {
-          return current;
-        }
+        const oldIndex = current.findIndex((a) => a.id === active.id);
+        const newIndex = current.findIndex((a) => a.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) return current;
         return arrayMove(current, oldIndex, newIndex);
       });
+      return;
     }
 
-    if (
-      activeType === "file" &&
-      overType === "file" &&
-      active.data.current?.archiveId === over.data.current?.archiveId
-    ) {
-      const archiveId = active?.data?.current?.archiveId;
+    // Caso 2: Reordenar Páginas (Lista secundaria dentro de un archivo)
+    if (activeType === "file") {
+      const activeArchiveId = activeData?.archiveId as string | undefined;
+      if (!activeArchiveId) return;
+
+      // Determinamos el archivo de destino
+      const overArchiveId =
+        overType === "file"
+          ? (overData?.archiveId as string | undefined)
+          : overType === "archive"
+            ? (over.id as string)
+            : undefined;
+
+      // Solo permitimos reordenar dentro del mismo archivo
+      if (!overArchiveId || overArchiveId !== activeArchiveId) {
+        return;
+      }
+
       setArchives((current) =>
         current.map((archive) => {
-          if (archive.id !== archiveId) {
+          if (archive.id !== activeArchiveId) {
             return archive;
           }
 
-          const oldIndex = archive.files.findIndex(
-            (file) => file.id === active.id,
-          );
-          const newIndex = archive.files.findIndex(
-            (file) => file.id === over.id,
-          );
-          if (oldIndex === -1 || newIndex === -1) {
+          const oldIndex = archive.files.findIndex((f) => f.id === active.id);
+          let newIndex = -1;
+
+          if (overType === "file") {
+            newIndex = archive.files.findIndex((f) => f.id === over.id);
+          } else {
+            // Si es sobre el contenedor del archivo, lo movemos al final
+            newIndex = archive.files.length - 1;
+          }
+
+          if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
             return archive;
           }
 
@@ -430,25 +598,43 @@ export default function PdfMixerPage() {
             Aun no hay archivos cargados.
           </Typography.Text>
         ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={archives.map((archive) => archive.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              {archives.map((archive, archiveIndex) => (
-                <SortableArchiveCard
-                  key={archive.id}
-                  archive={archive}
-                  archiveIndex={archiveIndex}
-                  toggleFileChecked={toggleFileChecked}
-                />
-              ))}
-            </SortableContext>
-          </DndContext>
+          <>
+            <Space align="center" style={{ marginBottom: 16 }}>
+              <Typography.Text>Ordenar con arrastre</Typography.Text>
+              <Switch checked={orderEnabled} onChange={setOrderEnabled} />
+            </Space>
+            {orderEnabled ? (
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCorners}
+                onDragEnd={handleDragEnd}
+              >
+                <SortableContext
+                  items={archives.map((archive) => archive.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {archives.map((archive) => (
+                    <SortableArchiveCard
+                      key={archive.id}
+                      archive={archive}
+                      orderEnabled={orderEnabled}
+                      toggleFileChecked={toggleFileChecked}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+            ) : (
+              <>
+                {archives.map((archive) => (
+                  <ArchiveCard
+                    key={archive.id}
+                    archive={archive}
+                    toggleFileChecked={toggleFileChecked}
+                  />
+                ))}
+              </>
+            )}
+          </>
         )}
       </section>
 

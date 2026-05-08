@@ -112,3 +112,21 @@ body {
 .page-nav a:hover {
   text-decoration: underline;
 }
+
+.sortable-archive-card {
+  width: 100%;
+}
+
+.sortable-file-card {
+  width: 100%;
+  min-width: 240px;
+}
+
+.drag-handle {
+  user-select: none;
+  touch-action: none;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
