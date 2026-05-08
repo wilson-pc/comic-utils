@@ -112,24 +112,3 @@ body {
 .page-nav a:hover {
   text-decoration: underline;
 }
-
-.sortable-file-card,
-.sortable-archive-card {
-  touch-action: none;
-}
-
-.sortable-file-card {
-  min-width: 160px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-@media (max-width: 760px) {
-  .page-container {
-    padding: 16px 12px 72px;
-  }
-
-  .sortable-file-card {
-    width: 100%;
-  }
-}
