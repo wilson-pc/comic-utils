@@ -229,7 +229,7 @@ export default function ImagesToPdfPage() {
       <section className="flow-card" style={{ marginBottom: 16 }}>
         <Space direction="vertical" size={12} style={{ width: "100%" }}>
           <Typography.Text type="secondary">Selecciona las imágenes que quieres convertir.</Typography.Text>
-          <input type="file" accept="image/*" multiple onChange={handleFileChange} />
+          <input type="file" accept=".jpg,.jpeg,.png,.webp" multiple onChange={handleFileChange} />
         </Space>
       </section>
 
