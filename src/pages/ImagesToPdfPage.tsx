@@ -165,14 +165,20 @@ export default function ImagesToPdfPage() {
     const inputFiles = event.target.files;
     if (!inputFiles || inputFiles.length === 0) return;
 
-    const newFiles = Array.from(inputFiles).map((file) => ({
-      id: createUniqueId("img"),
-      name: file.name,
-      content: file,
-      previewUrl: URL.createObjectURL(file),
-      isChecked: true,
-      size: file.size,
-    }));
+    const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
+    const newFiles = Array.from(inputFiles)
+      .filter((file) => {
+        const name = file.name.toLowerCase();
+        return allowedExtensions.some((ext) => name.endsWith(ext));
+      })
+      .map((file) => ({
+        id: createUniqueId("img"),
+        name: file.name,
+        content: file,
+        previewUrl: URL.createObjectURL(file),
+        isChecked: true,
+        size: file.size,
+      }));
 
     setFiles((prev) => [...prev, ...newFiles]);
     event.target.value = "";
@@ -229,7 +235,7 @@ export default function ImagesToPdfPage() {
       <section className="flow-card" style={{ marginBottom: 16 }}>
         <Space direction="vertical" size={12} style={{ width: "100%" }}>
           <Typography.Text type="secondary">Selecciona las imágenes que quieres convertir.</Typography.Text>
-          <input type="file" accept=".jpg,.jpeg,.png,.webp" multiple onChange={handleFileChange} />
+          <input type="file" accept="*/*" multiple onChange={handleFileChange} />
         </Space>
       </section>
 
