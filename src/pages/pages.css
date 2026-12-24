@@ -15,9 +15,12 @@ body {
 
 #root {
   min-height: 100svh;
+  display: flex;
+  flex-direction: column;
 }
 
 .page-container {
+  width: 100%;
   max-width: 980px;
   margin: 0 auto;
   padding: 24px 16px 72px;
@@ -128,4 +131,26 @@ body {
 
 .drag-handle:active {
   cursor: grabbing;
+}
+
+.app-footer {
+  width: 100%;
+  max-width: 980px;
+  margin: auto auto 0;
+  padding: 16px 16px 28px;
+  text-align: center;
+  color: var(--cu-muted);
+  font-size: 0.9rem;
+  border-top: 1px solid var(--cu-border);
+  box-sizing: border-box;
+}
+
+.app-footer a {
+  color: var(--cu-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-footer a:hover {
+  text-decoration: underline;
 }

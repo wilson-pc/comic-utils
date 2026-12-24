@@ -1,7 +1,7 @@
 import { type ChangeEvent, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import * as zip from "@zip-js/zip-js";
-import { blobToWebP } from "webp-converter-browser";
+import { optimizeImage } from "wasm-image-optimization";
 import {
   Button,
   Card,
@@ -144,7 +144,7 @@ export default function CbzCompressPage() {
 
         const result = await processFile(currentFile);
         const images: { name: string; content: Blob }[] = [];
-        const webpQuality = Math.min(1, Math.max(0, quality / 100));
+        const webpQuality = Math.min(100, Math.max(1, Math.round(quality)));
 
         for (
           let imageIndex = 0;
@@ -152,8 +152,14 @@ export default function CbzCompressPage() {
           imageIndex += 1
         ) {
           const image = result.files[imageIndex];
-          const webpBlob = await blobToWebP(image.content, {
+          const inputBuffer = await image.content.arrayBuffer();
+          const { data: webpBytes } = await optimizeImage({
+            image: inputBuffer,
+            format: "webp",
             quality: webpQuality,
+          });
+          const webpBlob = new Blob([new Uint8Array(webpBytes)], {
+            type: "image/webp",
           });
 
           images.push({
@@ -198,7 +204,7 @@ export default function CbzCompressPage() {
 
   return (
     <main className="page-container">
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
         <header className="page-header">
           <Typography.Title level={2} style={{ marginBottom: 4 }}>
             CBZ Compress
@@ -209,7 +215,7 @@ export default function CbzCompressPage() {
         </header>
 
         <Card title="Archivos CBZ">
-          <Space direction="vertical" size={12} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={12} style={{ width: "100%" }}>
             <Typography.Text type="secondary">
               Selecciona varios archivos. Solo se permiten archivos con
               extension .cbz.
@@ -270,7 +276,7 @@ export default function CbzCompressPage() {
           title="Calidad"
           extra={<Typography.Text strong>{quality}%</Typography.Text>}
         >
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
+          <Space orientation="vertical" size={8} style={{ width: "100%" }}>
             <Typography.Text type="secondary">
               Elige entre 1 y 100 la calidad de imagen final.
             </Typography.Text>

@@ -671,7 +671,7 @@ export default function CbzMixerPage() {
       <Spin spinning={loading} fullscreen />
 
       <section className="flow-card" style={{ marginBottom: 16 }}>
-        <Space direction="vertical" size={12} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
           <Typography.Text type="secondary">
             Selecciona varios CBZ para inspeccionar sus paginas y elegir cuales
             incluir en el archivo final.

@@ -1,10 +1,14 @@
-import { decode, encode } from "@jsquash/jpeg";
+import { optimizeImage } from "wasm-image-optimization";
 
-export async function compress(buffer: ArrayBuffer, quality = 85) {
-  const imageData = await decode(buffer);
-  const compressed = await encode(imageData, {
-    quality: quality,
+export async function compress(
+  buffer: ArrayBuffer,
+  quality = 85,
+): Promise<ArrayBuffer> {
+  const { data: compressed } = await optimizeImage({
+    image: buffer,
+    format: "jpeg",
+    quality: Math.min(100, Math.max(1, Math.round(quality))),
   });
 
-  return compressed;
+  return compressed.slice().buffer;
 }

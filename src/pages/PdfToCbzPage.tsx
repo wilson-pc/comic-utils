@@ -559,7 +559,7 @@ export default function PdfToCbzPage() {
       </header>
       <Spin spinning={loading} fullscreen />
       <section className="flow-card" style={{ marginBottom: 16 }}>
-        <Space direction="vertical" size={12} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
           <Typography.Text type="secondary">
             Sube uno o varios PDFs para extraer sus imágenes y generar un CBZ.
           </Typography.Text>

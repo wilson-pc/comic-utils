@@ -1,40 +1,5 @@
 import PDFDocument from "pdfkit/js/pdfkit.standalone";
-import encodeJpeg from "@jsquash/jpeg/encode";
-import decodeJpeg from "@jsquash/jpeg/decode";
-import decodePng from "@jsquash/png/decode";
-import decodeWebp from "@jsquash/webp/decode";
-
-// Identifica el formato y decodifica sin usar el DOM/Canvas
-export async function decodeToImageData(buffer: ArrayBuffer): Promise<ImageData> {
-  const uint8 = new Uint8Array(buffer);
-
-  // Magic numbers check
-  if (uint8[0] === 0xff && uint8[1] === 0xd8) {
-    return decodeJpeg(buffer);
-  }
-  if (
-    uint8[0] === 0x89 &&
-    uint8[1] === 0x50 &&
-    uint8[2] === 0x4e &&
-    uint8[3] === 0x47
-  ) {
-    return decodePng(buffer);
-  }
-  if (
-    uint8[0] === 0x52 &&
-    uint8[1] === 0x49 &&
-    uint8[2] === 0x46 &&
-    uint8[3] === 0x46 &&
-    uint8[8] === 0x57 &&
-    uint8[9] === 0x45 &&
-    uint8[10] === 0x42 &&
-    uint8[11] === 0x50
-  ) {
-    return decodeWebp(buffer);
-  }
-
-  throw new Error("Formato de imagen no reconocido o no soportado por WASM");
-}
+import { optimizeImage } from "wasm-image-optimization";
 
 // Método original sin conversión (más rápido, pero solo soporta JPEG/PNG nativos)
 export const joinpdf = async (
@@ -73,7 +38,7 @@ export const joinpdf = async (
   });
 };
 
-// Método con conversión usando @jsquash (WASM puro) - SIN CANVAS
+// Método con conversión usando wasm-image-optimization - SIN CANVAS
 export const joinPdfSquash = async (
   pages: string[],
 ): Promise<{ pages: number; blobUrl: string }> => {
@@ -116,10 +81,13 @@ export const joinPdfSquash = async (
             throw new Error("Formato no nativo");
           }
         } catch (e) {
-          // Si falla o no es nativo, decodificar y recodificar con WASM
-          const imageData = await decodeToImageData(buffer);
-          const jpegBuffer = await encodeJpeg(imageData);
-          img = doc.openImage(jpegBuffer);
+          // Si falla o no es nativo, convertir a JPEG con WASM
+          const { data: jpegBytes } = await optimizeImage({
+            image: uint8,
+            format: "jpeg",
+            quality: 85,
+          });
+          img = doc.openImage(jpegBytes.slice().buffer);
         }
 
         doc.addPage({ size: [img.width, img.height] });

@@ -56,6 +56,6 @@ export default defineConfig({
     }),
   ],
   optimizeDeps: {
-    exclude: ["@jsquash/jpeg"],
+    exclude: ["wasm-image-optimization"],
   },
 });

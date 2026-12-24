@@ -1,8 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import { Link } from "react-router";
 import * as zip from "@zip-js/zip-js";
-import encodeWebp from "@jsquash/webp/encode";
-import { decodeToImageData } from "../helper/loadPdf";
+import { optimizeImage } from "wasm-image-optimization";
 import {
   Avatar,
   Button,
@@ -134,7 +133,7 @@ function SortableFileCard({
           </span>
         )}
       </div>
-      
+
       <Avatar
         shape="square"
         size={64}
@@ -221,16 +220,17 @@ export default function ImagesToCbzPage() {
       for (const file of selectedFiles) {
         // 1. Obtener buffer
         const buffer = await file.content.arrayBuffer();
-        
-        // 2. Decodificar a ImageData (WASM)
-        const imageData = await decodeToImageData(buffer);
-        
-        // 3. Codificar a WebP (WASM)
-        const webpBuffer = await encodeWebp(imageData, { quality });
-        
-        // 4. Agregar al ZIP
+
+        // 2. Convertir a WebP (WASM)
+        const { data: webpBytes } = await optimizeImage({
+          image: buffer,
+          format: "webp",
+          quality: Math.min(100, Math.max(1, Math.round(quality))),
+        });
+
+        // 3. Agregar al ZIP
         const name = `${String(counter).padStart(4, "0")}.webp`;
-        await zipWriter.add(name, new zip.Uint8ArrayReader(new Uint8Array(webpBuffer)));
+        await zipWriter.add(name, new zip.Uint8ArrayReader(webpBytes));
         counter++;
       }
 
@@ -253,7 +253,7 @@ export default function ImagesToCbzPage() {
       <Spin spinning={loading} fullscreen />
 
       <section className="flow-card" style={{ marginBottom: 16 }}>
-        <Space direction="vertical" size={12} style={{ width: "100%" }}>
+        <Space orientation="vertical" size={12} style={{ width: "100%" }}>
           <Typography.Text type="secondary">Las imágenes se convertirán a WebP automáticamente para ahorrar espacio.</Typography.Text>
           <input type="file" accept="*/*" multiple onChange={handleFileChange} />
         </Space>
